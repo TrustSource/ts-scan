@@ -3,6 +3,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+    * Docker image tag policy: each release is published as `trustsource/ts-scan:X.Y.Z` plus the floating tags `X.Y` and `X`, each only if the release is the newest of that line. `latest` is published only for the major version the maintainers have chosen and stays on 1.x until 2.0 becomes the default. Use `trustsource/ts-scan:1` to stay on version 1, or pin `X.Y.Z` or a digest in pipelines; see [Operate ts-scan in a docker container](container.md) (#45)
+    * Documentation: corrected the Docker image name to `trustsource/ts-scan` and added `pip install "ts-scan<2"` to stay on version 1 (#45)
+
 ## [2.0.0] - 2026-11-06
 
 ### Breaking Changes

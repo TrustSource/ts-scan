@@ -4,10 +4,55 @@
 
 ## Pull the docker image
 We do maintain a docker image that includes all supported package management systems. This has the advantage, that you must not setup the package managers to asses particular packagemanagement systems. Whenever ts-scan finds the indication of a supported system, it will use it to determine the trasnsitive dependencies.  
-Whenever we provide a new version of ts-scan, the docker image is automatically build and uploaded to dockerhub, using the ts-scan version as tag. Pulling the <code>latest</code> tag will always pull the updated version. You may make use of it in your code pipelines.
+The image is published on Docker Hub as `trustsource/ts-scan`. Each release of ts-scan is built and published automatically.
 
 ```shell
-docker pull ts-scan:latest
+docker pull trustsource/ts-scan:1
+```
+
+### Choose an image tag
+
+Version 2.0.0 of ts-scan contains breaking changes. Releases used to be published as `latest` plus the version tag, so a pipeline that pulled `latest` would have moved to 2.0 without notice. Releases are now published with floating tags per major and minor line. The tag `latest` follows an explicit decision of the maintainers.
+
+| Tag | Follows | Use it when |
+|-----|---------|-------------|
+| `X.Y.Z`, e.g. `1.10.0` | Nothing. The tag points to one release. | You need reproducible pipelines. This is the recommended choice. |
+| `X.Y`, e.g. `1.10` | The newest patch release of that minor version. | You want bug fixes only. |
+| `X`, e.g. `1` | The newest release of that major version. | You want all updates, but no breaking changes. |
+| `latest` | The version the maintainers currently recommend. | You try ts-scan by hand. Do not rely on it in pipelines. |
+
+Until version 2 becomes the default, `latest` stays on the 1.x line. If you use `latest` today and want to stay on version 1, switch to the tag `1` now:
+
+```shell
+docker run --rm -v "$(pwd)":/src trustsource/ts-scan:1 scan /src
+```
+
+A floating tag never moves backwards. A patch release of an older line, for example 1.9.2 after 1.10.0, does not change `1` or `latest`.
+
+#### Pin an image by digest
+
+For the strictest reproducibility, pin the image by its digest. A digest identifies the exact image content, even if a tag is moved later.
+
+1. Pull the image: `docker pull trustsource/ts-scan:1.10.0`
+2. Read the digest:
+
+    ```shell
+    docker inspect --format '{{index .RepoDigests 0}}' trustsource/ts-scan:1.10.0
+    ```
+
+    You should see a line like `trustsource/ts-scan@sha256:` followed by 64 hexadecimal characters.
+3. Use this value instead of the tag:
+
+    ```shell
+    docker run --rm -v "$(pwd)":/src trustsource/ts-scan@sha256:<digest> scan /src
+    ```
+
+#### Pin the Python package
+
+If you install ts-scan with pip, the same applies. To stay on version 1 until you have migrated, run:
+
+```shell
+pip install "ts-scan<2"
 ```
 
 ## Build the docker image
@@ -44,7 +89,7 @@ Also Scancode is using some libs in the default installation, which are not avai
 ## Use ts-scan from the docker image
 
 ```shell
-docker run ts-scan <COMMAND>
+docker run --rm trustsource/ts-scan:1 <COMMAND>
 ```
 
 Replace `<COMMAND>` with whatever action you want to perform. See our [use cases](/ts-scan/uc01-autoSoCommit) for more details. 

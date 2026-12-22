@@ -61,7 +61,7 @@ Reason for this is, that pyminr - the encryption scanner - might fail to install
 ### Use ts-scan from the Docker image
 
 ```
-docker run ts-scan <COMMAND>
+docker run --rm trustsource/ts-scan:1 <COMMAND>
 ```
 
 for further details see the use case from the [Overview](/ts-scan/index)
