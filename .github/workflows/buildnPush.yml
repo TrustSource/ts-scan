@@ -39,11 +39,30 @@ jobs:
   build-and-push-docker:
     needs: check-version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           ref: ${{ needs.check-version.outputs.tag }}
+          fetch-depth: 0
+      - name: Compute image tags
+        id: image-tags
+        env:
+          RELEASE_TAG: ${{ needs.check-version.outputs.tag }}
+          LATEST_MAJOR: ${{ vars.LATEST_MAJOR }}
+        run: |
+          set -euo pipefail
+          tags=$(git tag --list | python3 tools/image_tags.py \
+            --release-tag "$RELEASE_TAG" \
+            --latest-major "$LATEST_MAJOR" \
+            --repository trustsource/ts-scan)
+          {
+            echo 'tags<<IMAGE_TAGS_EOF'
+            echo "$tags"
+            echo 'IMAGE_TAGS_EOF'
+          } >> "$GITHUB_OUTPUT"
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Login to Docker Hub
@@ -57,9 +76,7 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          tags: |
-            trustsource/ts-scan:latest
-            trustsource/ts-scan:${{ needs.check-version.outputs.tag }}
+          tags: ${{ steps.image-tags.outputs.tags }}
 
   build-and-push-pypi:
     needs: check-version
