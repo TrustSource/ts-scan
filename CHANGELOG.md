@@ -5,11 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
 
 ## [Unreleased]
 
-### Changed
-    * Docker image tag policy: each release is published as `trustsource/ts-scan:X.Y.Z` plus the floating tags `X.Y` and `X`, each only if the release is the newest of that line. `latest` is published only for the major version the maintainers have chosen and stays on 1.x until 2.0 becomes the default. Use `trustsource/ts-scan:1` to stay on version 1, or pin `X.Y.Z` or a digest in pipelines; see [Operate ts-scan in a docker container](container.md) (#45)
-    * Documentation: corrected the Docker image name to `trustsource/ts-scan` and added `pip install "ts-scan<2"` to stay on version 1 (#45)
-
-## [2.0.0] - 2026-11-06
+## [2.0.0] - 2026-12-25
 
 ### Breaking Changes
     * The API key and base URL are tool settings: they are taken from the command line, the environment or the user settings file (`~/.ts-scan/config`) only. `api_key` and `base_url` in a project's `tsproject.toml` are ignored with a warning
@@ -18,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
     * Python scans abort with exit code 2 if the dependencies cannot be resolved, e.g. without access to the package index, instead of reporting incomplete or wrong dependencies
     * PyPI packages are reported under their normalized name (PEP 503), e.g. `pypi:importlib-metadata` instead of `pypi:importlib_metadata`; component keys of such packages change accordingly
     * Python 3.12 or newer is required; Python 3.10 and 3.11 are no longer supported
+    * SCANOSS consent: fingerprints (hashes) of the scanned source code are sent to SCANOSS only after you agreed. `ts-scan` asks once per run (default: no), in `analyse` and in the generic scanner of `ts-scan scan`. Without a terminal the answer is no: SCANOSS is skipped with a warning, so unattended `analyse` runs without `--silent` no longer use SCANOSS. Pass the new global option `--silent` (or set `TS_SILENT=1`) to agree in advance, or `--disable-scanoss` to turn SCANOSS off. Earlier 1.x versions send these fingerprints to SCANOSS without asking
 
 ### New Features
     * Added `ts-scan configure` to store the API key and base URL in a profile of the user settings file
@@ -37,14 +34,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
     * Replaced the `shippinglabel` and `build` dependencies with `packaging`
     * Aborted the pip dependency resolution of Python scans after 10 minutes instead of waiting forever on an unreachable package index, and redacted credentials in pip messages also if the URL has no scheme (`user:password@host`)
     * API requests to TrustSource time out after 60 seconds instead of waiting forever; set `TS_REQUEST_TIMEOUT` (seconds) to change the limit. A timeout is reported as an API error
+    * Docker image tag policy: each release is published as `trustsource/ts-scan:X.Y.Z` plus the floating tags `X.Y` and `X`, each only if the release is the newest of that line. `latest` is published only for the major version the maintainers have chosen and stays on 1.x until 2.0 becomes the default. Use `trustsource/ts-scan:1` to stay on version 1, or pin `X.Y.Z` or a digest in pipelines; see [Operate ts-scan in a docker container](container.md) (#45)
+    * Documentation: corrected the Docker image name to `trustsource/ts-scan` and added `pip install "ts-scan<2"` to stay on version 1 (#45)
+    * Added a test workflow running the test suite on Python 3.12, 3.13 and 3.14
 
 ### Fixes
     * Stopped following Python requirements of optional extras that were not requested, e.g. documentation and test tools of dependencies such as `sphinx-lint` or `pytest` (#40)
     * Evaluated environment markers of Python requirements, e.g. `python_version < "3.8"` or `platform_system == "Windows"` (#40)
     * Expanded every Python package only once per requested extra and stopped at dependency cycles (#40)
     * Applied the project settings in `tsproject.toml` to `ts-scan scan`; they were only read by commands taking a single path
-
-### Fixes
     * `ts-scan analyse --disable-scanoss` no longer requires SCANOSS to be installed
 
 ### Security
@@ -53,7 +51,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
     * The user settings file is kept owner-only (`0600`) when `ts-scan configure` updates it
     * A scanned directory can no longer make ts-scan run programs, write files or send environment variables to an endpoint of its choice through its `tsproject.toml`
     * Updated all GitHub Actions to current versions without the deprecated Node.js 20 runtime, and replaced the third-party Bandit action, which pulled `actions/upload-artifact@main` unpinned, with a direct Bandit run; all actions are pinned to a full commit SHA, which Dependabot now also keeps up to date
-    * Added a test workflow running the test suite on Python 3.12, 3.13 and 3.14
 
 ## [1.9.1] - 2026-08-28
 
