@@ -1,9 +1,17 @@
 on:
   push:
-    branches: [ main]
+    branches: [ main ]
 
   pull_request:
     branches: [ main ]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TS_SCAN_IMAGE: trustsource/ts-scan:2.0.0@sha256:2ae6e178c8117134f522e276b4b372eb606179bd4ee51118c76c5e93114f6dd5
 
 jobs:
   dependencies-scan:
@@ -13,9 +21,30 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Run TS-Scan
-        uses: TrustSource/ts-scan-action@f1278b800254f442da90f77fb56aacf1a7810cc5 # v1
         with:
-          project_name: ts-scan
-          api_key: ${{ secrets.TRUSTSOURCE_API_KEY }}
+          persist-credentials: false
+
+      - name: Scan dependencies
+        run: |
+          # The scan file goes to a directory outside the scanned one.
+          # The workspace is mounted writable: pip builds project metadata in it.
+          mkdir -p "$RUNNER_TEMP/out"
+          chmod 777 "$RUNNER_TEMP/out"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE":/src \
+            -v "$RUNNER_TEMP/out":/out \
+            "$TS_SCAN_IMAGE" scan -o /out/scan.json /src
+
+      - name: Upload scan to TrustSource
+        env:
+          TS_UPLOAD_API_KEY: ${{ secrets.TRUSTSOURCE_API_KEY }}
+        run: |
+          if [ -z "$TS_UPLOAD_API_KEY" ]; then
+            echo "::notice::TrustSource API key not available (pull request from a fork or Dependabot): upload skipped"
+            echo "Scanned with \`$TS_SCAN_IMAGE\`. Upload: skipped (no API key)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          docker run --rm -e TS_UPLOAD_API_KEY \
+            -v "$RUNNER_TEMP/out":/out \
+            "$TS_SCAN_IMAGE" upload --project-name ts-scan /out/scan.json
+          echo "Scanned with \`$TS_SCAN_IMAGE\`. Upload: done (project ts-scan)." >> "$GITHUB_STEP_SUMMARY"
