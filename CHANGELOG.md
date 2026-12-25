@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
 ### Changes
     * Resolving Python dependencies needs access to the package index: pip reads `PIP_INDEX_URL`, `PIP_EXTRA_INDEX_URL` and `pip.conf`, and needs pip 22.2 or newer
     * If pip cannot resolve the dependencies, the scan prints a warning naming the reason and `PIP_INDEX_URL`, lists the direct dependencies of the project without versions and keeps exit code 0. Credentials do not appear in messages; the resolution times out after 600 seconds
+    * Resolving now builds source distributions and VCS dependencies of the scanned project through pip (1.10.0 ran no pip call), which runs the build backends of those packages
     * Expect different component lists for Python projects: versions change to the resolved ones, transitive packages are added or dropped, and optional dependencies disappear unless requested with `--pypi:extras`. Component keys keep their format (`pypi:` and the lower-case name)
     * The handling of `tsproject.toml` is unchanged; the changed handling of project settings is available in 2.0.0
     * Docker images of a release are tagged with the tag policy of `tools/image_tags.py`: `X.Y.Z`, `X.Y`, `X` and `latest` for the latest major version; the release is built from the `release/1.x` branch
