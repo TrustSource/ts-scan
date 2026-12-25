@@ -87,6 +87,9 @@ The `-f <output format>` option controls the output format and can be:
 - `--[maven|npm|nuget|dart]:executable` - Specify a path to the PM executable
 - `--[maven|npm|nuget|dart]:forward` - Forward arguments to the PM's executable
 - `--nuget:separateProjectScans` - For a solution, create one scan per project using the project as the module
+- `--pypi:extras` - Include the optional dependencies of the given extras of the scanned Python project
+
+**Python dependencies:** the dependencies of a Python project (`pyproject.toml`, `setup.py`) are resolved with `pip install --dry-run --report` (pip 22.2 or newer), independent of the packages installed next to ts-scan. Nothing is installed. pip needs access to the package index of the project: it reads `PIP_INDEX_URL` (and `PIP_EXTRA_INDEX_URL`) from the environment and the usual `pip.conf`, so a company repository is configured there, for example `PIP_INDEX_URL=https://<user>:<token>@repo.example.com/simple`. If pip cannot resolve the dependencies, ts-scan prints a warning, lists the direct dependencies without versions and finishes with exit code 0. Optional dependencies are only included for the extras requested with `--pypi:extras` (comma-separated or repeated).
 
 The full list of options including PM specific options can be printed using:
 

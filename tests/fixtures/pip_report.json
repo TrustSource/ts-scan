@@ -1,0 +1,78 @@
+{
+  "version": "1",
+  "pip_version": "24.0",
+  "install": [
+    {
+      "download_info": {"url": "file:///work/my-app", "dir_info": {}},
+      "is_direct": true,
+      "requested": true,
+      "metadata": {
+        "metadata_version": "2.1",
+        "name": "My_App",
+        "version": "1.0",
+        "summary": "Project under scan",
+        "requires_dist": [
+          "Expr-Pkg>=1.0",
+          "field-pkg",
+          "classifier-pkg==2.3.1",
+          "winonly; sys_platform == 'win32-nonexistent'",
+          "pytest; extra == 'dev'"
+        ]
+      }
+    },
+    {
+      "download_info": {"url": "https://files.example.invalid/expr_pkg-1.4.0.whl", "archive_info": {}},
+      "is_direct": false,
+      "requested": false,
+      "metadata": {
+        "name": "expr-pkg",
+        "version": "1.4.0",
+        "license_expression": "Apache-2.0 OR MIT",
+        "license": "Some other text that must not win over the expression",
+        "classifier": ["License :: OSI Approved :: BSD License"],
+        "requires_dist": ["transitive-pkg>=0.1", "colorama; sys_platform == 'win32-nonexistent'"]
+      }
+    },
+    {
+      "download_info": {"url": "https://files.example.invalid/field_pkg-0.9.0.whl", "archive_info": {}},
+      "is_direct": false,
+      "requested": false,
+      "metadata": {
+        "name": "field-pkg",
+        "version": "0.9.0",
+        "license": "BSD-3-Clause",
+        "classifier": ["License :: OSI Approved :: MIT License"]
+      }
+    },
+    {
+      "download_info": {"url": "https://files.example.invalid/classifier_pkg-2.3.1.whl", "archive_info": {}},
+      "is_direct": false,
+      "requested": false,
+      "metadata": {
+        "name": "classifier-pkg",
+        "version": "2.3.1",
+        "license": "UNKNOWN",
+        "classifier": [
+          "Programming Language :: Python :: 3",
+          "License :: OSI Approved :: Apache Software License"
+        ]
+      }
+    },
+    {
+      "download_info": {"url": "https://files.example.invalid/transitive_pkg-0.7.0.whl", "archive_info": {}},
+      "is_direct": false,
+      "requested": false,
+      "metadata": {
+        "name": "transitive-pkg",
+        "version": "0.7.0",
+        "classifier": ["License :: OSI Approved"]
+      }
+    },
+    {
+      "download_info": {"url": "https://files.example.invalid/pytest-9.0.0.whl", "archive_info": {}},
+      "is_direct": false,
+      "requested": false,
+      "metadata": {"name": "pytest", "version": "9.0.0", "license_expression": "MIT"}
+    }
+  ]
+}
