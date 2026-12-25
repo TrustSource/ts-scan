@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
 
 ## [Unreleased]
 
+### Fixed
+    * Python packages that declare their license only as trove classifiers (`License :: OSI Approved :: ...`) now get that license; classifiers are the last source after the license expression and the license field, and a license field with the value `UNKNOWN` counts as not set (same behaviour as 1.11.0) (#58)
+
 ## [2.0.0] - 2026-12-25
 
 ### Breaking Changes
