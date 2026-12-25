@@ -1,0 +1,34 @@
+name: Tests (1.x)
+on:
+  push:
+    branches: [ "release/1.x" ]
+  pull_request:
+    branches: [ "release/1.x" ]
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # requires-python of the 1.x line is >=3.10
+        python-version: [ '3.10', '3.11', '3.12', '3.13', '3.14' ]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # The base installation only: the tests do not need the optional 'analyse' extra
+      - name: Install
+        run: pip install . pytest
+
+      - name: Run tests
+        run: python -m pytest -q
