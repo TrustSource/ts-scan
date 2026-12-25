@@ -41,6 +41,12 @@ def _lics(dep):
     return [lic.name for lic in dep.licenses]
 
 
+@pytest.fixture(autouse=True)
+def no_license_text_analysis(monkeypatch):
+    # The text analysis needs the optional 'analyse' extra; license names are taken as they are declared
+    monkeypatch.setattr(pypi, 'get_license_from_text', lambda *args, **kwargs: None)
+
+
 @pytest.fixture
 def scan_with(monkeypatch, tmp_path):
     """Scans a project with the given root metadata against the given pip resolution."""
@@ -216,12 +222,12 @@ def test_scan_keeps_the_component_key_format_of_1_10(scan_with):
 
 
 def test_scan_finds_resolved_packages_independent_of_the_spelling(scan_with):
-    # Lookups in the resolution are normalized, the keys are not
+    # Lookups in the resolution are normalized; the key is built from the name in the metadata as in 1.10
     root = _meta('my-app', '1.0', 'Importlib.Metadata')
 
     dep = scan_with(root, [_meta('importlib_metadata', '8.7.0')])
 
-    assert [(d.key, d.versions) for d in dep.dependencies] == [('pypi:importlib.metadata', ['8.7.0'])]
+    assert [(d.key, d.versions) for d in dep.dependencies] == [('pypi:importlib_metadata', ['8.7.0'])]
 
 
 def test_scan_reports_unresolved_requirements_without_version(scan_with):
