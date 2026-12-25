@@ -75,6 +75,21 @@ docker run -it --rm -v <PROJECT_PATH>:/project trustsource/ts-scan scan -o /proj
 ```
 
 
+## Upgrading from 1.x to 2.0
+
+Version 2.0 changes behaviour that existing calls and CI pipelines can depend on. Check the following points before you move; the full list is in the [changelog](CHANGELOG.md).
+
+* **API key and base URL.** They are read from the command line, the environment or the user settings file only. `api_key` and `base_url` in a project's `tsproject.toml` are ignored with a warning, and `ts-scan init` no longer accepts `--api-key` and `--base-url`. Store them with `ts-scan configure` or set `TS_UPLOAD_API_KEY` and `TS_UPLOAD_BASE_URL` in the pipeline (see [User Settings](#user-settings)).
+* **Project settings.** `tsproject.toml` can no longer set options that run programs or write files (`<pm>_executable`, `<pm>_forward`, `output_path`, `node_enableLifecycleScripts`) or values that reference environment variables. They are ignored with a warning; pass them on the command line, in the environment or in the user settings file (see [Init](#init)).
+* **SCANOSS consent.** `ts-scan analyse` and `ts-scan scan` on directories without a supported package manager send fingerprints of your code to SCANOSS only after you agreed. The question is asked once per run, the default is no. Without a terminal SCANOSS is skipped with a warning. In unattended runs that should keep using SCANOSS, pass the global option before the command, `ts-scan --silent analyse ...`, or set `TS_SILENT=1`. To turn SCANOSS off, use `--disable-scanoss` (see [Analyse](#analyse)).
+* **Python dependencies.** A Python scan stops with exit code 2 if the dependencies cannot be resolved, e.g. without access to the package index, instead of reporting incomplete results. Make sure the build can reach PyPI or your company package repository.
+* **Package names.** PyPI packages are reported under their normalized name, e.g. `pypi:importlib-metadata` instead of `pypi:importlib_metadata`. Component keys of such packages change accordingly.
+* **Python version.** Python 3.12 or newer is required; 3.10 and 3.11 are no longer supported.
+
+### Pin the version
+
+To stay on 1.x until you have migrated, pull the Docker image `trustsource/ts-scan:1` or install the package with `pip install "ts-scan<2"`. The tag `trustsource/ts-scan:2` follows the 2.x line. The tag `latest` stays on 1.x and moves to 2.x on a date the maintainers announce; pin a tag, a release such as `X.Y.Z` or a digest in pipelines. See [Operate ts-scan in a docker container](docs/container.md) for all tags.
+
 ## Usage
 
 vcpkg projects work with `ts-scan scan <project>`: the scanner discovers existing
