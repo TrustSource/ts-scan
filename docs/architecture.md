@@ -68,6 +68,39 @@ Tool settings are resolved once at start-up and passed to the API client, which 
 
 **Consequences:** projects that set executables, forwarded parameters or an output file in `tsproject.toml` have to move them to the user settings file, the environment or the command line. A scanned Python project still runs its build backend while pip prepares its metadata; scanning untrusted Python projects requires an isolated environment such as the ts-scan container.
 
+### ADR-003: 1.x maintenance line: Python resolution fix with non-aborting fallback (2026-12-25, v1.11.0)
+
+**Status:** Accepted (owner decision 2026-12-25).
+
+**Context:** up to 1.10.0, the dependencies of a Python project were looked up among the packages installed alongside *ts-scan*, e.g. in the Docker image. Packages missing there were reported without version and license, which left many components unknown (#40, #49). 2.0.0 fixes this, but contains breaking changes. The Docker tag `latest` follows 1.x until the owner changes the repository variable `LATEST_MAJOR`, so a 1.11.0 reaches users of `latest` at once.
+
+**Decision:** 1.11.0 is released from a maintenance branch `release/1.x`, created from tag `1.10.0`. It contains only:
+
+* the Python resolution fix: `pip install --dry-run --report`, extras on request (`--pypi:extras`), licenses from the license expression, the license field, then the classifiers;
+* the image tag policy (#45), so that the release is published as `1.11.0`, `1.11`, `1` and `latest`;
+* a workflow running the tests.
+
+It contains no new scanners and none of the 2.0.0 hardening: `tsproject.toml` is handled as in 1.10.0 (ADR-001 and ADR-002 do not apply to 1.x). 2.0.0 is the recommended way to get the hardening.
+
+Two behaviours differ from 2.0.0 on purpose:
+
+* If pip fails, the scan does not abort. It prints a warning naming the reason and `PIP_INDEX_URL`, lists the direct dependencies without versions and exits with code 0, so that no existing pipeline breaks.
+* Component keys keep the 1.10.0 format (lower-case name, no PEP 503 normalization). Module and component identity must not change in a minor release, because decisions recorded for a component, e.g. exemptions, are tied to it.
+
+**Consequences:**
+
+* Component lists, versions and licenses of Python projects change by design; policy checks may report findings that were hidden before.
+* After a failed resolution, the result is incomplete although the exit code is 0; only the warning shows it. Users who need a hard failure use 2.0.0.
+* Two lines are maintained, 2.x and 1.x, until the owner ends 1.x. Fixes go to `main` first and are ported to `release/1.x`.
+* The changelog sections of 1.10.0 and 1.11.0 are copied to `main`.
+* Release tags are set by the owner. `latest` stays on the highest 1.x release until `LATEST_MAJOR` changes.
+
+**Rejected alternatives:**
+
+* Backport all of 2.0.0: brings its breaking changes into a minor release.
+* Leave 1.10.0 as it is: *ts-scan* stays practically unusable for Python projects on 1.x.
+* Abort with exit code 2 as in 2.0.0: breaks existing pipelines.
+
 ## Further development
 
 It is possible - and highly desired - to extend **ts-scan** with additional package management systems. In the [developer's guide](/ts-scan/guidelines) we describe how simple it is, to extend it using the plugin mechanism of Python.
