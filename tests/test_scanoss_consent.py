@@ -171,3 +171,16 @@ def test_generic_scanner_and_analyse_share_one_question(tmp_path, fakes, termina
 
     assert len(terminal.asked) == 1
     assert fakes.scanoss == 2
+
+
+def test_analyse_scan_file_without_deepscan_still_needs_consent(tmp_path, fakes, no_terminal, monkeypatch):
+    """A scan read from a file may already carry fingerprints; without consent SCANOSS stays untouched."""
+    scan_file = tmp_path / 'scan.json'
+    scan_file.write_text('{}')
+    monkeypatch.setattr(analyse_cli, 'load_scans_from_file', lambda path, fmt: [types.SimpleNamespace()])
+
+    result = CliRunner().invoke(analyse_cli.analyse_scan, [str(scan_file), '--disable-deepscan'])
+
+    assert result.exit_code == 0, result.output
+    assert fakes.scanoss == 0
+    assert '--silent' in result.output

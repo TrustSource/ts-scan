@@ -213,6 +213,7 @@ To disable or fine-tune specific analysis steps, you can use additional options.
 
 - `--disable-deepscan` - Disables analysis using DeepScan.
 - `--disable-scanoss` - Disables extending DeepScan results with SCANOSS data.
+- SCANOSS receives fingerprints (hashes) of your source code. `ts-scan` therefore asks for your consent first (default: no). Without a terminal the answer is no; pass the global `--silent` option (before the command, or `TS_SILENT=1`) to agree in advance in unattended runs. This also applies to `ts-scan scan` on directories without a supported package manager.
 - `--Xdeepscan <OPTION>,<VALUE>` - Forwards to the DeepScan **scan** command.
 
 The `--Xdeepscan`can be used to configure the DeepScan analysers. For example, to analyse a scan while setting a timeout (in seconds) per file, use:
