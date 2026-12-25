@@ -26,9 +26,9 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      # The base installation only: the tests do not need the optional 'analyse' extra
+      # 1.x imports SCANOSS unconditionally in 'analyse', so a test needs it; the rest of the 'analyse' extra is not needed
       - name: Install
-        run: pip install . pytest
+        run: pip install . pytest "scanoss~=1.20.4"
 
       - name: Run tests
         run: python -m pytest -q
