@@ -23,12 +23,17 @@ class GenericScanner(PackageManagerScanner):
         root = Dependency(name=path.name, type='unknown')
         scan = DependencyScan.from_dep(root)
 
-        ds = analyse_path_with_ds(path, ds_args=["--include-scanoss-wfp"])
-        from ..analyse.scanoss import analyse_scan as analyse_scan_with_scanoss
+        from ..analyse.consent import confirm_scanoss_fingerprints
 
+        # Fingerprints of the code leave the machine, so ask before anything is computed
+        use_scanoss = confirm_scanoss_fingerprints()
+
+        ds = analyse_path_with_ds(path, ds_args=["--include-scanoss-wfp"] if use_scanoss else [])
         scan.deepscans[root.key] = ds
 
-        analyse_scan_with_scanoss(scan, api_key=None)
+        if use_scanoss:
+            from ..analyse.scanoss import analyse_scan as analyse_scan_with_scanoss
+            analyse_scan_with_scanoss(scan, api_key=None)
 
         summary = t.cast(t.Mapping[str, t.Any], ds.summary)
         root.dependencies = [dep for purl, versions in summary.get('links', {}).items()

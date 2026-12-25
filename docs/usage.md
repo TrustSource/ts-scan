@@ -1,4 +1,4 @@
-![Supported Versions](https://img.shields.io/badge/Python-%203.10,%203.11,%203.12-blue) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/TrustSource/ts-scan/badge)](https://scorecard.dev/viewer/?uri=github.com/TrustSource/ts-scan) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/10358/badge)](https://www.bestpractices.dev/projects/10358) ![License](https://img.shields.io/badge/License-Apache--2.0-green)
+![Supported Versions](https://img.shields.io/badge/Python-%203.12,%203.13,%203.14-blue) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/TrustSource/ts-scan/badge)](https://scorecard.dev/viewer/?uri=github.com/TrustSource/ts-scan) [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/10358/badge)](https://www.bestpractices.dev/projects/10358) ![License](https://img.shields.io/badge/License-Apache--2.0-green)
 
 # Introduction
 
@@ -213,6 +213,7 @@ To disable or fine-tune specific analysis steps, you can use additional options.
 
 - `--disable-deepscan` - Disables analysis using DeepScan.
 - `--disable-scanoss` - Disables extending DeepScan results with SCANOSS data.
+- SCANOSS receives fingerprints (hashes) of your source code. `ts-scan` therefore asks for your consent first (default: no). Without a terminal the answer is no; pass the global `--silent` option (before the command, or `TS_SILENT=1`) to agree in advance in unattended runs. This also applies to `ts-scan scan` on directories without a supported package manager.
 - `--Xdeepscan <OPTION>,<VALUE>` - Forwards to the DeepScan **scan** command.
 
 The `--Xdeepscan`can be used to configure the DeepScan analysers. For example, to analyse a scan while setting a timeout (in seconds) per file, use:

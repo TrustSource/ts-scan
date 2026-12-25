@@ -35,12 +35,23 @@ def analyse_scan(path: Path,
     except DeepScanNotInstalledError as err:
         raise click.ClickException(str(err)) from err
 
-    from ..analyse.scanoss import analyse_scan as analyse_scan_with_scanoss
+    # Fingerprints of the code leave the machine, so ask before anything is computed
+    # (also for scans read from a file: they may already carry fingerprints)
+    if not disable_scanoss:
+        from ..analyse.consent import confirm_scanoss_fingerprints
+        disable_scanoss = not confirm_scanoss_fingerprints()
+
+    # SCANOSS is imported only when used, so '--disable-scanoss' works without it installed
+    if not disable_scanoss:
+        from ..analyse.scanoss import analyse_scan as analyse_scan_with_scanoss
 
     deepscan_args = list(xdeepscan)
 
     if not disable_deepscan:
-        if not disable_scanoss and "--include-scanoss-wfp" not in deepscan_args:
+        if disable_scanoss:
+            # No consent (or SCANOSS off): no fingerprints are computed, even if requested via --Xdeepscan
+            deepscan_args = [arg for arg in deepscan_args if arg != "--include-scanoss-wfp"]
+        elif "--include-scanoss-wfp" not in deepscan_args:
             deepscan_args.append("--include-scanoss-wfp")
 
     analysed_scans = []

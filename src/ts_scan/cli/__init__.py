@@ -59,8 +59,11 @@ class CLI(click.Group):
               default=Path(_default_config_location),
               type=click.Path(path_type=Path, dir_okay=False))
 @click.option('-p', '--profile', default='default', type=str)
+@click.option('--silent', default=False, is_flag=True, envvar='TS_SILENT',
+              help='Do not ask for confirmation, e.g. before fingerprints of the scanned code are sent '
+                   'to SCANOSS. Meant for unattended runs; counts as consent.')
 @click.pass_context
-def cli(ctx, config: Path, profile: str):
+def cli(ctx, config: Path, profile: str, silent: bool):
     cfg_path = config.expanduser().resolve(strict=False)
 
     if not cfg_path.exists():
