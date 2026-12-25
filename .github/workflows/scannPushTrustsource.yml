@@ -26,11 +26,12 @@ jobs:
 
       - name: Scan dependencies
         run: |
-          # The scan file goes to a directory outside the scanned one
+          # The scan file goes to a directory outside the scanned one.
+          # The workspace is mounted writable: pip builds project metadata in it.
           mkdir -p "$RUNNER_TEMP/out"
           chmod 777 "$RUNNER_TEMP/out"
           docker run --rm \
-            -v "$GITHUB_WORKSPACE":/src:ro \
+            -v "$GITHUB_WORKSPACE":/src \
             -v "$RUNNER_TEMP/out":/out \
             "$TS_SCAN_IMAGE" scan -o /out/scan.json /src
 
