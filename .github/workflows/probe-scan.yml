@@ -1,0 +1,64 @@
+name: probe-scan
+on:
+  pull_request:
+    paths: ['.github/workflows/probe-scan.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan with both images
+        run: |
+          mkdir -p "$RUNNER_TEMP/out" && chmod 777 "$RUNNER_TEMP/out"
+          for spec in "v1:trustsource/ts-scan:1.10.0" "v2:trustsource/ts-scan:2"; do
+            name="${spec%%:*}"; image="${spec#*:}"
+            src="$RUNNER_TEMP/src-$name"
+            cp -r "$GITHUB_WORKSPACE" "$src"
+            set +e
+            docker run --rm -v "$src":/src -v "$RUNNER_TEMP/out":/out "$image" scan -f cyclonedx-json -o "/out/$name.json" /src
+            echo $? > "$RUNNER_TEMP/out/$name.exit"
+            set -e
+            echo "$name exit: $(cat "$RUNNER_TEMP/out/$name.exit")"
+          done
+      - name: Summarise
+        run: |
+          cat > "$RUNNER_TEMP/sum.py" <<'PY'
+          import json, os, sys
+          out = sys.argv[1]
+          names = {}
+          lines = []
+          for n, label in (("v1", "1.10.0"), ("v2", "2")):
+              try:
+                  code = open(f"{out}/{n}.exit").read().strip()
+              except OSError:
+                  code = "?"
+              try:
+                  comps = json.load(open(f"{out}/{n}.json")).get("components", [])
+              except Exception as e:
+                  comps = []
+                  lines.append(f"image {label}: cannot read result ({type(e).__name__})")
+              nov = [c for c in comps if not c.get("version")]
+              nol = [c for c in comps if not c.get("licenses")]
+              names[n] = {c.get("name", "?") for c in comps}
+              lines += [f"### image {label}", "", "| metric | value |", "|---|---|",
+                        f"| exit code | {code} |", f"| components | {len(comps)} |",
+                        f"| without version | {len(nov)} |", f"| without license | {len(nol)} |", "",
+                        "without license (max 25): " + ", ".join(sorted(c.get("name", "?") for c in nol)[:25]), ""]
+          lines.append("only in 1.10.0: " + ", ".join(sorted(names["v1"] - names["v2"])))
+          lines.append("")
+          lines.append("only in 2: " + ", ".join(sorted(names["v2"] - names["v1"])))
+          text = "\n".join(lines)
+          print(text)
+          open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(text + "\n")
+          PY
+          python3 "$RUNNER_TEMP/sum.py" "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-results
+          path: ${{ runner.temp }}/out
+          retention-days: 3
