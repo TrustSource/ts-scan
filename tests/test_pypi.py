@@ -67,9 +67,9 @@ def fake_pip(monkeypatch):
     return _install
 
 
-def _item(name, version, *requires, project=False):
+def _item(name, version, *requires, project=False, **fields):
     return {
-        'metadata': {'name': name, 'version': version, 'requires_dist': list(requires)},
+        'metadata': {'name': name, 'version': version, 'requires_dist': list(requires), **fields},
         'requested': project,
         'download_info': {'url': 'file:///p', 'dir_info': {}} if project else {'url': 'https://x', 'archive_info': {}},
     }
@@ -216,6 +216,29 @@ def test_scan_ignores_installed_files_of_a_different_version(scan_with):
     assert click.versions == ['0.0.1']
     assert click.package_files == []
     assert click.license_file is None
+
+
+def test_scan_takes_the_license_from_expression_field_and_classifiers_in_this_order(fake_pip, tmp_path):
+    classifier = ['License :: OSI Approved :: MIT License']
+    fake_pip([
+        _item('my-app', '1.0', 'expr', 'field', 'unknown', 'trove', 'bare', project=True),
+        _item('expr', '1', license_expression='Apache-2.0', license='BSD-3-Clause', classifier=classifier),
+        _item('field', '1', license='BSD-3-Clause', classifier=classifier),
+        _item('unknown', '1', license='UNKNOWN', classifier=classifier),
+        _item('trove', '1', classifier=classifier + ['Programming Language :: Python']),
+        _item('bare', '1', classifier=['Programming Language :: Python']),
+    ])
+
+    dep = PypiScanner().scan(tmp_path)[0].dependencies[0]
+
+    def lics(key):
+        return [lic.name for lic in _find(dep, key).licenses]
+
+    assert lics('pypi:expr') == ['Apache-2.0']
+    assert lics('pypi:field') == ['BSD-3-Clause']
+    assert lics('pypi:unknown') == ['MIT License']
+    assert lics('pypi:trove') == ['MIT License']
+    assert lics('pypi:bare') == []
 
 
 def test_scan_resolves_the_project_and_its_dependencies_with_pip(fake_pip, monkeypatch, tmp_path):

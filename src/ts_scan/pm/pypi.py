@@ -251,14 +251,18 @@ class PypiScanner(PackageManagerScanner):
         elif project_path and (lic_file_path := _find_project_license_file(project_path, lic_file_info)):
             dep.license_file = str(lic_file_path)
 
+        # Sources in the order of precedence: license expression, license field, license classifiers
         if lic := metadata.get('License-Expression'):
             dep.licenses.append(License(name=lic))
-        elif (lic_text := metadata.get('License')) and not dep.license_file:
+        elif (lic_text := metadata.get('License')) and lic_text.strip().upper() != 'UNKNOWN' and not dep.license_file:
             if lics := get_license_from_text(lic_text, as_lic_text_only=False):
                 dep.licenses.extend(License(name=lic) for lic in lics[1])
             # If the license text is very short, it might be a license name
             elif len(lic_text) < 30:
                 dep.licenses.append(License(name=lic_text))
+
+        if not dep.licenses and not dep.license_file:
+            dep.licenses.extend(License(name=lic) for lic in _licenses_from_classifiers(metadata.get_all('Classifier', [])))
 
         # Collect package files
         if dist_editable_path:
@@ -351,6 +355,19 @@ def _active_requirements(reqs: t.Iterable[Requirement], extras: t.AbstractSet[st
             active[name].extras.update(req.extras)
 
     return list(active.values())
+
+
+def _licenses_from_classifiers(classifiers: t.Iterable[str]) -> t.List[str]:
+    """
+    Names of the licenses given as trove classifiers, e.g. 'License :: OSI Approved :: MIT License' -> 'MIT License'.
+    Classifiers which name no license ('License :: OSI Approved') give nothing.
+    """
+    names = []
+    for classifier in classifiers:
+        parts = [part.strip() for part in classifier.split('::')]
+        if len(parts) > 1 and parts[0] == 'License' and parts[-1] != 'OSI Approved' and parts[-1] not in names:
+            names.append(parts[-1])
+    return names
 
 
 def _find_distribution(name: str):
