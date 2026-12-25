@@ -1,0 +1,110 @@
+name: probe-scan-111
+# Throwaway measurement, never merged. No upload, no publish, no secrets.
+on:
+  pull_request:
+    paths: ['.github/workflows/probe-scan-111.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release candidate sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build rc image
+        run: docker build -t ts-scan-rc:1.11.0 .
+
+      - name: Check out scan target (ts-scan 2.0.0)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrustSource/ts-scan
+          ref: 2.0.0
+          path: target
+          persist-credentials: false
+
+      - name: Scan with the three images
+        run: |
+          set -u
+          W="$RUNNER_TEMP/probe"; mkdir -p "$W/out"; chmod 777 "$W/out"
+          scan() { # image name
+            rm -rf "$W/src-$2"; cp -r "$GITHUB_WORKSPACE/target" "$W/src-$2"; rm -rf "$W/src-$2/.git"
+            set +e
+            docker run --rm -v "$W/src-$2:/src" -v "$W/out:/out" "$1" scan -f cyclonedx-json -o "/out/$2.json" /src > "$W/out/$2.log" 2>&1
+            echo $? > "$W/out/$2.exit"; set -e
+          }
+          scan trustsource/ts-scan:1.10.0 v1.10.0
+          scan ts-scan-rc:1.11.0 rc
+          scan trustsource/ts-scan:2.0.0 v2.0.0
+          # fallback case with the rc image
+          rm -rf "$W/src-fb"; cp -r "$GITHUB_WORKSPACE/target" "$W/src-fb"; rm -rf "$W/src-fb/.git"
+          set +e
+          docker run --rm -e PIP_INDEX_URL=http://127.0.0.1:9/simple -v "$W/src-fb:/src" -v "$W/out:/out" ts-scan-rc:1.11.0 scan -f cyclonedx-json -o /out/fallback.json /src > "$W/out/fallback.log" 2>&1
+          echo $? > "$W/out/fallback.exit"; set -e
+          {
+            echo "## Fallback run (rc image, unreachable PIP_INDEX_URL)"
+            echo "exit code: $(cat "$W/out/fallback.exit")"
+            echo '```'
+            tail -n 8 "$W/out/fallback.log" | sed -E 's#(://)[^/@ ]+@#\1***@#g; s#(token|password|secret|key)=[^ &]+#\1=***#Ig'
+            echo '```'
+            echo "## pip in rc image"
+            echo '```'
+            docker run --rm --entrypoint pip ts-scan-rc:1.11.0 --version
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Summarise
+        run: |
+          python3 - "$RUNNER_TEMP/probe/out" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, sys, os
+          out = sys.argv[1]
+          names = ["v1.10.0", "rc", "v2.0.0"]
+          def lic(c):
+              return bool(c.get("licenses"))
+          data = {}
+          print("## Scan comparison")
+          for n in names:
+              try:
+                  code = open(os.path.join(out, n + ".exit")).read().strip()
+              except Exception:
+                  code = "?"
+              try:
+                  doc = json.load(open(os.path.join(out, n + ".json")))
+                  comps = doc.get("components", []) or []
+              except Exception as e:
+                  print(f"### {n}: exit {code}, no readable JSON ({e})")
+                  data[n] = None
+                  continue
+              data[n] = comps
+              nov = [c for c in comps if not c.get("version")]
+              nol = [c for c in comps if not lic(c)]
+              print(f"### {n}: exit {code}, components {len(comps)}, without version {len(nov)}, without license {len(nol)}")
+              print(f"Components without license (first 25 of {len(nol)}): " + ", ".join(str(c.get("name")) for c in nol[:25]))
+              if n == "rc":
+                  fb = [c for c in comps if "classifier" in json.dumps(c).lower()]
+                  if fb:
+                      print(f"Components with classifier marker in their entry: {len(fb)}")
+                  else:
+                      print("Classifier-fallback licenses cannot be told from the CycloneDX output (no marker in any component entry).")
+          sets = {n: {str(c.get("name")).lower() for c in (data[n] or [])} for n in names}
+          def diff(a, b):
+              d = sorted(sets[a] - sets[b])
+              print(f"only in {a} (not in {b}): {len(d)}")
+              if d:
+                  print(", ".join(d[:40]))
+          print("## Differences by name")
+          for a, b in [("rc", "v2.0.0"), ("v2.0.0", "rc"), ("rc", "v1.10.0"), ("v1.10.0", "rc")]:
+              diff(a, b)
+          PY
+
+      - name: Upload results
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: probe-scan-results
+          path: ${{ runner.temp }}/probe/out/*.json
+          retention-days: 3
